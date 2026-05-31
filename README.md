@@ -159,7 +159,7 @@ model = tf.keras.models.load_model('my_face_model.keras')
 
 # Gör en prediktion på en ny bild
 img = tf.keras.utils.load_img('min_bild.jpg', target_size=(48, 48), color_mode='grayscale')
-img_array = tf.keras.utils.img_to_array(img)  # INGET / 255.0 – modellen har eget Rescaling-lager!
+img_array = tf.keras.utils.img_to_array(img) 
 img_array = np.expand_dims(img_array, axis=0)  # Lägg till batch-dimension
 
 prediction = model.predict(img_array, verbose=0)
