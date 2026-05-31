@@ -91,10 +91,12 @@ Projektet använder **FER-2013 (Facial Expression Recognition 2013)** från Kagg
    | 1. Importer | Laddar in TensorFlow, Keras, NumPy, Pandas, Matplotlib, Seaborn och andra nödvändiga bibliotek |
    | 2. Dataladdning | Laddar in tränings-, validerings- och testdata från `FER-2013/` med `image_dataset_from_directory`. Utför data augmentation (flip, rotation, zoom) och skapar mindre dataset för snabb testning |
    | 3. Klassvikter | Räknar bilder per klass och beräknar vikter för att hantera obalanserat dataset |
-   | 4. Modellbygge | Bygger en CNN med Conv2D-, MaxPooling-, Flatten-, Dense- och Dropout-lager |
-   | 5. Snabbtest | Tränar modellen på ett litet dataset (5 batchar) för att verifiera att allt fungerar |
-   | 6. Full träning | Tränar modellen på hela datasetet med `EarlyStopping` (max 50 epoker, patience=3). Sparar resultatet i `history` |
-   | 7. Utvärdering | Plottar tränings- och valideringskurvor (accuracy/loss) samt en **confusion matrix** med Seaborn |
+    | 4. Modellbygge | Bygger en CNN med Conv2D-, MaxPooling-, Flatten-, Dense- och Dropout-lager |
+    | 5. Snabbtest | Tränar modellen på ett litet dataset (5 batchar) för att verifiera att allt fungerar |
+    | 6. Full träning | Tränar modellen på hela datasetet med `EarlyStopping` (max 50 epoker, patience=3). Sparar resultatet i `history` |
+    | 7. Jämförelse | Testar flera modellvarianter (olika antal lager, regularisering, klassvikter) och jämför resultat med träningskurvor och confusion matrix |
+    | 8. Utvärdering | Plottar tränings- och valideringskurvor (accuracy/loss) samt en **confusion matrix** med Seaborn |
+    | 9. Prediktion | Gör prediktioner på nya bilder med den bästa modellen |
 
 4. **Spara modellen (valfritt):**
 
@@ -150,21 +152,21 @@ Om du inte vill träna modellen själv utan endast använda den färdiga:
 
 ```python
 import tensorflow as tf
+import numpy as np
 
 # Ladda modellen
 model = tf.keras.models.load_model('my_face_model.keras')
 
 # Gör en prediktion på en ny bild
-import numpy as np
-from tensorflow.keras.preprocessing import image
+img = tf.keras.utils.load_img('min_bild.jpg', target_size=(48, 48), color_mode='grayscale')
+img_array = tf.keras.utils.img_to_array(img)  # INGET / 255.0 – modellen har eget Rescaling-lager!
+img_array = np.expand_dims(img_array, axis=0)  # Lägg till batch-dimension
 
-img = image.load_img('min_bild.jpg', target_size=(48, 48), color_mode='grayscale')
-img_array = image.img_to_array(img) / 255.0
-img_array = np.expand_dims(img_array, axis=0)
-
-prediction = model.predict(img_array)
+prediction = model.predict(img_array, verbose=0)
 class_names = ['angry', 'disgust', 'fear', 'happy', 'neutral', 'sad', 'surprise']
-print(f"Prediktion: {class_names[np.argmax(prediction)]}")
+predicted_class = class_names[np.argmax(prediction)]
+confidence = np.max(prediction)
+print(f"Prediktion: {predicted_class} ({confidence:.2%})")
 ```
 
 > **Notera:** Modellen förväntar sig **gråskalebilder** med dimensionerna **48×48 pixlar**.
@@ -185,12 +187,13 @@ print(f"Prediktion: {class_names[np.argmax(prediction)]}")
 ## Tekniker & Arkitektur
 
 - **Ramverk:** TensorFlow / Keras
-- **Arkitektur:** Sekventiell CNN (3 Conv2D-block → Flatten → Dense → Dropout → Dense(7, softmax))
+- **Arkitektur (bästa modell):** Sekventiell CNN (4 Conv2D-block med BatchNorm → Flatten → 2 Dense-lager → Dropout → Dense(7, softmax))
 - **Förbearbetning:** Rescaling (1/255), Data Augmentation (flip, rotation, zoom)
-- **Regularisering:** Dropout (0.5), EarlyStopping (patience=3)
+- **Regularisering:** Dropout (0.2), L2-regularisering (0.0001), Batch Normalization, EarlyStopping (patience=15), ReduceLROnPlateau
 - **Obalanserade klasser:** Klassvikter beräknas per kategori
 - **Bildstorlek:** 48×48 pixlar, gråskala
 - **Klasser:** angry, disgust, fear, happy, neutral, sad, surprise
+- **Prestanda:** ~58% test-accuracy med modellen `complex_l2`
 
 ---
 
